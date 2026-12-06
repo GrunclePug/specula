@@ -171,6 +171,9 @@ func TestReadPoolSnapshotsDuringWrite(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if _, err := database.read.ExecContext(ctx, "DELETE FROM hosts"); err == nil {
+		t.Fatal("read pool accepted a write")
+	}
 
 	// The normal read path can run while a writer holds the writer connection.
 	writer, err := database.write.BeginTx(ctx, nil)
@@ -181,9 +184,6 @@ func TestReadPoolSnapshotsDuringWrite(t *testing.T) {
 	hosts, err := database.GetHosts(ctx)
 	if err != nil || len(hosts) != 1 || hosts[0].Host != "new.example" {
 		t.Fatalf("read with an active writer = %v, error = %v", hosts, err)
-	}
-	if _, err := database.read.ExecContext(ctx, "DELETE FROM hosts"); err == nil {
-		t.Fatal("read pool accepted a write")
 	}
 }
 
@@ -216,5 +216,30 @@ func TestMigrateExistingDatabase(t *testing.T) {
 	err = database.read.QueryRowContext(ctx, "SELECT (SELECT COUNT(*) FROM host_groups), user_version FROM pragma_user_version").Scan(&links, &version)
 	if err != nil || links != 1 || version != 1 {
 		t.Fatalf("after migration links = %d, version = %d, error = %v", links, version, err)
+	}
+}
+
+func TestMigrateLegacyHosts(t *testing.T) {
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), "specula.db")
+	old, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer old.Close()
+	_, err = old.ExecContext(ctx, `
+		CREATE TABLE hosts (id INTEGER PRIMARY KEY, host TEXT UNIQUE NOT NULL);
+		INSERT INTO hosts (host) VALUES ('legacy.example');`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := old.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	database := openTestDB(t, path)
+	hosts, err := database.GetHosts(ctx)
+	if err != nil || len(hosts) != 1 || hosts[0].Host != "legacy.example" || hosts[0].Name != "legacy.example" {
+		t.Fatalf("migrated legacy hosts = %v, error = %v", hosts, err)
 	}
 }
