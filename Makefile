@@ -3,13 +3,13 @@ include config.mk
 PREFIX ?= /usr/local
 DESTDIR ?=
 
-.PHONY: all build clean run test install
+.PHONY: all build clean run test fmt lint vuln install
 
 all: build
 
 build:
 	@mkdir -p bin
-	go build -ldflags "-X main.Version=$(VERSION)" -o bin/specula ./cmd/specula
+	CGO_ENABLED=0 $(GO) build -trimpath -ldflags "-s -w -X main.Version=$(VERSION)" -o bin/specula ./cmd/specula
 
 clean:
 	rm -rf bin/
@@ -18,7 +18,17 @@ run: build
 	./bin/specula
 
 test:
-	go test -v ./...
+	$(GO) test -v ./...
+
+fmt:
+	$(GO) fmt ./...
+
+lint:
+	$(GO) vet ./...
+	$(GO) tool staticcheck ./...
+
+vuln:
+	$(GO) tool govulncheck ./...
 
 install: build
 	install -d $(DESTDIR)$(PREFIX)/bin

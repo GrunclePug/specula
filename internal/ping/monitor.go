@@ -35,7 +35,7 @@ func (m *Monitor) Start(ctx context.Context) {
 	slog.Info("[Monitor] Starting ping status monitor", "interval", m.interval, "timeout", m.timeout, "packets", m.pingCount)
 
 	// Run initial check immediately
-	m.checkAll()
+	m.checkAll(ctx)
 
 	ticker := time.NewTicker(m.interval)
 	defer ticker.Stop()
@@ -46,14 +46,17 @@ func (m *Monitor) Start(ctx context.Context) {
 			slog.Info("[Monitor] Shutting down status monitor...")
 			return
 		case <-ticker.C:
-			m.checkAll()
+			m.checkAll(ctx)
 		}
 	}
 }
 
 // checkAll queries the database for hosts and checks them concurrently.
-func (m *Monitor) checkAll() {
-	targets, err := m.database.GetHosts()
+func (m *Monitor) checkAll(ctx context.Context) {
+	targets, err := m.database.GetHosts(ctx)
+	if ctx.Err() != nil {
+		return
+	}
 	if err != nil {
 		slog.Error("[Monitor] Error loading targets from database", "error", err)
 		return
@@ -64,7 +67,10 @@ func (m *Monitor) checkAll() {
 		wg.Add(1)
 		go func(t db.TargetHost) {
 			defer wg.Done()
-			loss, rtt, err := Ping(t.Host, m.timeout, m.pingCount)
+			loss, rtt, err := Ping(ctx, t.Host, m.timeout, m.pingCount)
+			if ctx.Err() != nil {
+				return
+			}
 			if err != nil {
 				slog.Warn("[Monitor] Ping check failed", "host", t.Host, "error", err)
 				// If checking failed, make sure we default to 100% loss
@@ -78,5 +84,3 @@ func (m *Monitor) checkAll() {
 	}
 	wg.Wait()
 }
-
-

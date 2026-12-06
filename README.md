@@ -9,10 +9,10 @@ specula - A minimalist, Unix-inspired ping status monitor and telemetry dashboar
 ## Features
 
 * **Zero-CGO Pure Go**: Statically compiled using Go's standard library `http.ServeMux` and a CGO-free SQLite driver (`modernc.org/sqlite`) for absolute portability.
-* **Hypermedia-Driven UI**: Powered by HTMX to perform dynamic target status updates, dashboard filtering, and target/group management inline without JavaScript framework overhead.
-* **Self-Contained Executable**: Embeds all HTML templates and static scripts directly into the binary via `go:embed`, enabling a true single-file deployment.
+* **Hypermedia-Driven UI**: Embedded htmx 4.0.2 refreshes dashboard rows and counts in place and handles target and group management locally.
+* **Self-Contained Executable**: Embeds the HTML templates, htmx script, and SQLite migrations directly in the binary.
 * **Hybrid Check Engine**: Automatically switches ping strategies: targets with a port suffix (e.g. `localhost:8080`) are checked using a TCP dial, whereas targets without a port (e.g. `google.com`) use system ICMP ping checks.
-* **Telemetry & Metrics Shipping**: Supports real-time local storage (SQLite) or optional remote metrics shipping to InfluxDB via InfluxDB Line Protocol.
+* **Telemetry & Metrics Shipping**: Stores targets in SQLite with WAL and separate reader and writer pools, with optional metrics shipping to InfluxDB.
 * **Dynamic Grouping**: Organize targets into custom groups (e.g., `web`, `dns`, `public`, `infrastructure`) and filter statuses dynamically via the HTMX-driven dashboard.
 * **No-Restart Workflow**: Easily add, edit, or delete monitored targets and groups directly in the browser dashboard without reloading or touching files.
 * **Container-Ready**: Minimalist multi-stage `Dockerfile` compilation running on a Distroless static runtime image with host-bound database volume mounts.
@@ -49,7 +49,7 @@ docker compose down
 
 ### Requirements
 
-* Go 1.26+
+* Go 1.26.4+
 * Make
 * Docker / Docker Compose (optional for container hosting)
 
@@ -73,12 +73,15 @@ INFLUX_ORG=your-organization-name
 INFLUX_BUCKET=your-bucket-name
 ```
 
-### Maintenance
+## Development
 
-Clean build artifacts:
-```bash
-make clean
-```
+* `make run` starts the dashboard.
+* `make fmt` formats Go source files.
+* `make test` runs the test suite.
+* `make lint` runs Go vet and the pinned Staticcheck tool.
+* `make vuln` checks for reachable Go vulnerabilities with the pinned govulncheck tool.
+* `make build` builds the static binary.
+* `make clean` removes build artifacts.
 
 ## Contributing
 

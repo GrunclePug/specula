@@ -21,7 +21,7 @@
                 </svg>
                 <h2 class="text-sm font-semibold text-slate-300 uppercase tracking-wider">Create New Group</h2>
             </div>
-            <form hx-post="/groups" hx-on::after-request="this.reset()" class="flex flex-col sm:flex-row gap-3">
+            <form hx-post="/groups" class="flex flex-col sm:flex-row gap-3">
                 <div class="flex-1 relative">
                     <input type="text" name="group" placeholder="Enter group name (e.g. prod, staging, db-cluster)" 
                            required
@@ -66,7 +66,7 @@
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                     <!-- Delete Button -->
-                                    <button hx-delete="/groups?group={{.Name}}" 
+                                    <button hx-delete="/groups?group={{.Name | urlquery}}"
                                             hx-confirm="Are you sure you want to delete the group '{{.Name}}'? This will disassociate all targets from this group."
                                             class="text-slate-500 hover:text-rose-500 p-1.5 hover:bg-rose-500/10 rounded-lg transition-all duration-200" 
                                             title="Delete Group">
