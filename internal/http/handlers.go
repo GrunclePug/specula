@@ -124,7 +124,7 @@ func (h *Handler) GetDashboard(w http.ResponseWriter, r *http.Request) {
 		sortVal = "ip"
 	}
 
-	hosts, err := h.prov.GetStatusFiltered(groupFilter)
+	hosts, err := h.prov.GetStatusFiltered(r.Context(), groupFilter)
 	if err != nil {
 		slog.Error("[HTTP] Error getting status", "error", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -141,7 +141,7 @@ func (h *Handler) GetDashboard(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	groups, err := h.database.GetGroups()
+	groups, err := h.database.GetGroups(r.Context())
 	if err != nil {
 		slog.Error("[HTTP] Error getting groups list", "error", err)
 	}
@@ -174,7 +174,7 @@ func (h *Handler) GetStatusTable(w http.ResponseWriter, r *http.Request) {
 		sortVal = "ip"
 	}
 
-	hosts, err := h.prov.GetStatusFiltered(groupFilter)
+	hosts, err := h.prov.GetStatusFiltered(r.Context(), groupFilter)
 	if err != nil {
 		slog.Error("[HTTP] Error getting status table data", "error", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -200,8 +200,8 @@ func (h *Handler) GetStatusTable(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var buf bytes.Buffer
-	if err := h.templates["index"].ExecuteTemplate(&buf, "status_rows", data); err != nil {
-		slog.Error("[HTTP] Error executing status_rows template", "error", err)
+	if err := h.templates["index"].ExecuteTemplate(&buf, "status_update", data); err != nil {
+		slog.Error("[HTTP] Error executing status update template", "error", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
 	}
@@ -217,7 +217,7 @@ func (h *Handler) GetTargetsView(w http.ResponseWriter, r *http.Request) {
 		sortVal = "ip"
 	}
 
-	hosts, err := h.database.GetHosts()
+	hosts, err := h.database.GetHosts(r.Context())
 	if err != nil {
 		slog.Error("[HTTP] Error getting hosts for targets page", "error", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -253,7 +253,7 @@ func (h *Handler) GetTargetsView(w http.ResponseWriter, r *http.Request) {
 
 // GetGroupsView serves the groups management HTML page.
 func (h *Handler) GetGroupsView(w http.ResponseWriter, r *http.Request) {
-	groups, err := h.database.GetGroupsInfo()
+	groups, err := h.database.GetGroupsInfo(r.Context())
 	if err != nil {
 		slog.Error("[HTTP] Error getting groups info for groups page", "error", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -304,9 +304,9 @@ func (h *Handler) AddHost(w http.ResponseWriter, r *http.Request) {
 
 	var err error
 	if oldHost != "" {
-		err = h.database.UpdateHost(oldHost, host, name, groups)
+		err = h.database.UpdateHost(r.Context(), oldHost, host, name, groups)
 	} else {
-		err = h.database.AddHost(host, name, groups)
+		err = h.database.AddHost(r.Context(), host, name, groups)
 	}
 
 	if err != nil {
@@ -333,7 +333,7 @@ func (h *Handler) DeleteHost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.database.DeleteHost(host); err != nil {
+	if err := h.database.DeleteHost(r.Context(), host); err != nil {
 		slog.Error("[HTTP] Failed to delete host", "host", host, "error", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
@@ -362,7 +362,7 @@ func (h *Handler) AddGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.database.CreateGroup(groupName); err != nil {
+	if err := h.database.CreateGroup(r.Context(), groupName); err != nil {
 		slog.Error("[HTTP] Failed to create group", "group", groupName, "error", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
@@ -385,7 +385,7 @@ func (h *Handler) DeleteGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.database.DeleteGroup(group); err != nil {
+	if err := h.database.DeleteGroup(r.Context(), group); err != nil {
 		slog.Error("[HTTP] Failed to delete group", "group", group, "error", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
@@ -414,7 +414,7 @@ func (h *Handler) GetHealthz(w http.ResponseWriter, r *http.Request) {
 // GetReadyz checks database connection (readiness probe).
 func (h *Handler) GetReadyz(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	if err := h.database.Ping(); err != nil {
+	if err := h.database.Ping(r.Context()); err != nil {
 		slog.Error("[HTTP] Readiness check failed", "error", err)
 		w.WriteHeader(http.StatusServiceUnavailable)
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
@@ -444,7 +444,7 @@ func (h *Handler) GetAPIStatus(w http.ResponseWriter, r *http.Request) {
 		hostFilter = ipFilter
 	}
 
-	hosts, err := h.prov.GetStatusFiltered(groupFilter)
+	hosts, err := h.prov.GetStatusFiltered(r.Context(), groupFilter)
 	if err != nil {
 		slog.Error("[HTTP] Error getting status for API", "error", err)
 		w.Header().Set("Content-Type", "application/json")
@@ -559,4 +559,3 @@ func compareNames(n1, n2, h1, h2 string) int {
 	}
 	return compareIPs(h1, h2)
 }
-

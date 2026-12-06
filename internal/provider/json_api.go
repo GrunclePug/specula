@@ -1,6 +1,7 @@
 package provider
 
 import (
+	"context"
 	"sync"
 	"time"
 
@@ -52,13 +53,13 @@ func (p *JSONAPIProvider) SaveStatus(host, name string, groups []string, loss fl
 }
 
 // GetStatus returns the current status of all hosts defined in SQLite.
-func (p *JSONAPIProvider) GetStatus() ([]HostStatus, error) {
-	return p.GetStatusFiltered("")
+func (p *JSONAPIProvider) GetStatus(ctx context.Context) ([]HostStatus, error) {
+	return p.GetStatusFiltered(ctx, "")
 }
 
 // GetStatusFiltered returns the status of hosts filtered by a group name.
-func (p *JSONAPIProvider) GetStatusFiltered(groupFilter string) ([]HostStatus, error) {
-	hosts, err := p.database.GetHostsFiltered(groupFilter)
+func (p *JSONAPIProvider) GetStatusFiltered(ctx context.Context, groupFilter string) ([]HostStatus, error) {
+	hosts, err := p.database.GetHostsFiltered(ctx, groupFilter)
 	if err != nil {
 		return nil, err
 	}

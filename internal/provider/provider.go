@@ -1,6 +1,9 @@
 package provider
 
-import "time"
+import (
+	"context"
+	"time"
+)
 
 // HostStatus represents the current status of a pinged target, including latency, loss, and groups.
 type HostStatus struct {
@@ -18,9 +21,6 @@ type HostStatus struct {
 // the current status of all targets.
 type MetricProvider interface {
 	SaveStatus(host, name string, groups []string, loss float64, rtt time.Duration) error
-	GetStatus() ([]HostStatus, error)
-	GetStatusFiltered(group string) ([]HostStatus, error)
+	GetStatus(ctx context.Context) ([]HostStatus, error)
+	GetStatusFiltered(ctx context.Context, group string) ([]HostStatus, error)
 }
-
-
-

@@ -99,13 +99,13 @@ func (p *InfluxProvider) SaveStatus(host, name string, groups []string, loss flo
 }
 
 // GetStatus returns the current status of all hosts defined in SQLite.
-func (p *InfluxProvider) GetStatus() ([]HostStatus, error) {
-	return p.GetStatusFiltered("")
+func (p *InfluxProvider) GetStatus(ctx context.Context) ([]HostStatus, error) {
+	return p.GetStatusFiltered(ctx, "")
 }
 
 // GetStatusFiltered returns the status of hosts filtered by a group name.
-func (p *InfluxProvider) GetStatusFiltered(groupFilter string) ([]HostStatus, error) {
-	hosts, err := p.database.GetHostsFiltered(groupFilter)
+func (p *InfluxProvider) GetStatusFiltered(ctx context.Context, groupFilter string) ([]HostStatus, error) {
+	hosts, err := p.database.GetHostsFiltered(ctx, groupFilter)
 	if err != nil {
 		return nil, err
 	}

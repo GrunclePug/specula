@@ -13,16 +13,16 @@ import (
 // Ping performs multiple ping checks on a target to calculate packet loss and average latency.
 // If host contains a colon (e.g. host:port), it performs multiple TCP connection checks.
 // Otherwise, it runs the system ICMP "ping" command sending multiple packets.
-func Ping(host string, timeout time.Duration, count int) (float64, time.Duration, error) {
+func Ping(ctx context.Context, host string, timeout time.Duration, count int) (float64, time.Duration, error) {
 	if strings.Contains(host, ":") {
 		// TCP Ping with multiple attempts to measure loss
 		successCount := 0
 		var totalDuration time.Duration
-		attemptTimeout := timeout / time.Duration(count)
+		dialer := net.Dialer{Timeout: timeout / time.Duration(count)}
 
 		for i := 0; i < count; i++ {
 			start := time.Now()
-			conn, err := net.DialTimeout("tcp", host, attemptTimeout)
+			conn, err := dialer.DialContext(ctx, "tcp", host)
 			duration := time.Since(start)
 			if err == nil {
 				successCount++
@@ -30,7 +30,11 @@ func Ping(host string, timeout time.Duration, count int) (float64, time.Duration
 				_ = conn.Close()
 			}
 			// Small cooldown between attempts
-			time.Sleep(20 * time.Millisecond)
+			select {
+			case <-ctx.Done():
+				return 100, 0, ctx.Err()
+			case <-time.After(20 * time.Millisecond):
+			}
 		}
 
 		loss := float64(count-successCount) / float64(count) * 100
@@ -51,7 +55,7 @@ func Ping(host string, timeout time.Duration, count int) (float64, time.Duration
 		timeoutSecs = 1
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	// -c <count>: send <count> packets
@@ -119,4 +123,3 @@ func Ping(host string, timeout time.Duration, count int) (float64, time.Duration
 
 	return loss, avgRTT, nil
 }
-

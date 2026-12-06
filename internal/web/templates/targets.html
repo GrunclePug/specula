@@ -28,9 +28,7 @@
                     Cancel Edit
                 </button>
             </div>
-            <form id="target-form" hx-post="/hosts" 
-                  hx-on::after-request="this.reset(); document.getElementById('old-host-input').value = ''; document.getElementById('cancel-edit-btn').classList.add('hidden'); document.getElementById('form-mode-title').innerText = 'Add Target';" 
-                  class="flex flex-col gap-4">
+            <form id="target-form" hx-post="/hosts" class="flex flex-col gap-4">
                 <input type="hidden" name="old_host" id="old-host-input" value="" />
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <input type="text" name="name" placeholder="Friendly name (e.g. Gateway Router)" 
@@ -113,7 +111,7 @@
                                     </button>
 
                                     <!-- Delete Button -->
-                                    <button hx-delete="/hosts?host={{.Host}}" 
+                                    <button hx-delete="/hosts?host={{.Host | urlquery}}"
                                             hx-confirm="Are you sure you want to delete monitoring target '{{.Name}}' ({{.Host}})?"
                                             class="text-slate-500 hover:text-rose-500 p-1.5 hover:bg-rose-500/10 rounded-lg transition-all duration-200" 
                                             title="Delete Target">
