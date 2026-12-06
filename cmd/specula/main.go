@@ -166,6 +166,7 @@ func run() error {
 	var errServe error
 	select {
 	case <-ctx.Done():
+		stop()
 		slog.Info("Received shutdown signal")
 	case errServe = <-serveErr:
 	}
